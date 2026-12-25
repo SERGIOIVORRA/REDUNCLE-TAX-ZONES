@@ -1,0 +1,63 @@
+.card {
+  background: #12a150;
+  border-radius: 16px;
+  color: #ffffff;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.cardBar {
+  background: #ffd21f;
+  height: 8px;
+}
+
+.cardBody {
+  padding: 1.25rem 1.35rem 1.4rem;
+}
+
+.kicker {
+  color: #ffd21f;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.4rem;
+  text-transform: uppercase;
+}
+
+.price {
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 0.75rem;
+}
+
+.statusRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+
+.status {
+  background: #ffd21f;
+  border-radius: 999px;
+  color: #12351f;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.28rem 0.7rem;
+}
+
+.includes {
+  margin: 0 0 1.1rem;
+  padding-left: 1.15rem;
+}
+
+.includes li {
+  margin: 0.28rem 0;
+}
+
+.note {
+  font-size: 0.92rem;
+  margin: 0.85rem 0 0;
+}

@@ -5,7 +5,6 @@ import { authenticate } from "../shopify.server";
 import {
   PLAN_AMOUNT,
   PLAN_CURRENCY,
-  PLAN_HANDLE,
   PLAN_INCLUDES,
   PLAN_NAME,
 } from "../billing-plan.js";
@@ -15,6 +14,17 @@ import {
   loadBilling,
   syncBillingAccess,
 } from "../billing.server.js";
+import styles from "../styles/planes-panel.module.css";
+
+function statusTone(status) {
+  if (status === "ACTIVE") return "success";
+  if (status === "PENDING" || status === "FROZEN") return "warning";
+  return "neutral";
+}
+
+function activateLabel(status) {
+  return status === "PENDING" ? "Terminar el pago" : "Activar plan";
+}
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
@@ -79,6 +89,7 @@ export default function Planes() {
   const billing = actionData?.billing || loaderData.billing;
   const busy = navigation.state !== "idle";
   const error = actionData?.error || loaderData.error;
+  const status = billing?.status || "NONE";
 
   useEffect(() => {
     if (actionData?.confirmationUrl) {
@@ -88,21 +99,50 @@ export default function Planes() {
 
   return (
     <s-page heading="Planes">
-      <s-section heading={PLAN_NAME}>
-        <s-paragraph>
-          Identificador {PLAN_HANDLE}. Precio: {PLAN_AMOUNT} {PLAN_CURRENCY} cada 30
-          días. Sin prueba gratis. El cobro lo hace Shopify.
-        </s-paragraph>
-        <s-unordered-list>
-          {PLAN_INCLUDES.map((item) => (
-            <s-list-item key={item}>{item}</s-list-item>
-          ))}
-        </s-unordered-list>
-        <s-paragraph>
-          Estado: {billing ? billing.label : "sin consultar"}
-          {billing?.testCharge ? ". Esta tienda de desarrollo usa un cobro de prueba." : ""}
-        </s-paragraph>
-      </s-section>
+      <div className={styles.card}>
+        <div className={styles.cardBar}></div>
+        <div className={styles.cardBody}>
+          <p className={styles.kicker}>{PLAN_NAME}</p>
+          <h2 className={styles.price}>
+            {PLAN_AMOUNT} {PLAN_CURRENCY} / 30 días
+          </h2>
+          <div className={styles.statusRow}>
+            <s-badge tone={statusTone(status)}>
+              {billing ? billing.label : "sin consultar"}
+            </s-badge>
+            <span className={styles.status}>Sin prueba gratis</span>
+          </div>
+          <ul className={styles.includes}>
+            {PLAN_INCLUDES.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+
+          {billing?.paid ? (
+            <Form method="post">
+              <input type="hidden" name="intent" value="cancel" />
+              <s-checkbox
+                label="Confirmo que quiero cancelar el plan"
+                name="confirmCancel"
+              ></s-checkbox>
+              <s-button type="submit" tone="critical" loading={busy}>
+                Cancelar plan
+              </s-button>
+            </Form>
+          ) : (
+            <Form method="post">
+              <input type="hidden" name="intent" value="activate" />
+              <s-button type="submit" variant="primary" loading={busy} disabled={!billing}>
+                {activateLabel(status)}
+              </s-button>
+            </Form>
+          )}
+
+          {billing?.testCharge ? (
+            <p className={styles.note}>Esta tienda de desarrollo usa un cobro de prueba.</p>
+          ) : null}
+        </div>
+      </div>
 
       {error ? (
         <s-banner tone="critical" heading="No se pudo consultar o cambiar el plan">
@@ -122,30 +162,6 @@ export default function Planes() {
           ajustes se conservan. El checkout de la tienda sigue funcionando.
         </s-banner>
       ) : null}
-
-      <s-section heading="Gestión">
-        <s-stack direction="block" gap="base">
-          {billing?.paid ? (
-            <Form method="post">
-              <input type="hidden" name="intent" value="cancel" />
-              <s-checkbox
-                label="Confirmo que quiero cancelar el plan"
-                name="confirmCancel"
-              ></s-checkbox>
-              <s-button type="submit" tone="critical" loading={busy}>
-                Cancelar plan
-              </s-button>
-            </Form>
-          ) : (
-            <Form method="post">
-              <input type="hidden" name="intent" value="activate" />
-              <s-button type="submit" variant="primary" loading={busy} disabled={!billing}>
-                Activar plan
-              </s-button>
-            </Form>
-          )}
-        </s-stack>
-      </s-section>
 
       <s-section heading="Información pública">
         <s-paragraph>

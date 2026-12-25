@@ -3,6 +3,7 @@ export const PLAN_NAME = "Plan mensual";
 export const PLAN_AMOUNT = 50;
 export const PLAN_CURRENCY = "USD";
 export const PLAN_INTERVAL = "EVERY_30_DAYS";
+export const APP_HANDLE = "reduncle-tax-zones";
 
 export const PLAN_INCLUDES = [
   "Precio sin IVA en Canarias, Ceuta, Melilla y zonas propias",

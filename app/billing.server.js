@@ -3,6 +3,7 @@ import {
   ensureTaxZonesReady,
 } from "./tax-zones.server.js";
 import {
+  APP_HANDLE,
   PLAN_AMOUNT,
   PLAN_CURRENCY,
   PLAN_HANDLE,
@@ -11,6 +12,7 @@ import {
 } from "./billing-plan.js";
 
 export {
+  APP_HANDLE,
   PLAN_AMOUNT,
   PLAN_CURRENCY,
   PLAN_HANDLE,
@@ -58,6 +60,14 @@ function pickPlanSubscription(subscriptions) {
   return [...named].sort((left, right) => String(right.createdAt || "").localeCompare(String(left.createdAt || "")))[0] || null;
 }
 
+function shopHandle(shop) {
+  return String(shop || "")
+    .trim()
+    .replace(/^https?:\/\//, "")
+    .replace(/\.myshopify\.com$/i, "")
+    .replace(/\/.*$/, "");
+}
+
 export async function loadBilling(admin) {
   const data = await graphql(
     admin,
@@ -97,8 +107,11 @@ export async function loadBilling(admin) {
     throw new Error("Shopify no devolvió el estado de la suscripción.");
   }
 
-  const subscriptions = data.currentAppInstallation.allSubscriptions?.nodes || [];
-  const active = (data.currentAppInstallation.activeSubscriptions || []).find(
+  const subscriptions = [
+    ...(data.currentAppInstallation.activeSubscriptions || []),
+    ...(data.currentAppInstallation.allSubscriptions?.nodes || []),
+  ];
+  const active = subscriptions.find(
     (item) => item.name === PLAN_NAME && item.status === "ACTIVE",
   );
   const subscription = active || pickPlanSubscription(subscriptions);
@@ -117,23 +130,18 @@ export async function loadBilling(admin) {
 }
 
 export function billingReturnUrl(shop) {
-  const appUrl = String(process.env.SHOPIFY_APP_URL || "").replace(/\/$/, "");
-  if (!appUrl) {
-    throw new Error("Falta SHOPIFY_APP_URL para volver del cobro.");
+  const handle = shopHandle(shop);
+  if (!handle) {
+    throw new Error("Falta la tienda para volver del cobro.");
   }
-  const params = new URLSearchParams();
-  if (shop) params.set("shop", shop);
-  const query = params.toString();
-  return `${appUrl}/app/planes${query ? `?${query}` : ""}`;
+  const appKey = String(process.env.SHOPIFY_API_KEY || APP_HANDLE).trim() || APP_HANDLE;
+  return `https://admin.shopify.com/store/${handle}/apps/${appKey}/app/planes`;
 }
 
 export async function createMonthlySubscription(admin, shop) {
   const billing = await loadBilling(admin);
   if (billing.paid) {
     return { billing, confirmationUrl: null };
-  }
-  if (billing.status === "PENDING") {
-    throw new Error("Hay un cobro pendiente de aprobación. Termina o rechaza ese cobro en Shopify antes de crear otro.");
   }
 
   const data = await graphql(

@@ -1,7 +1,7 @@
 import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
-import { loadBilling, syncBillingAccess } from "../billing.server.js";
+import { syncBillingAccess } from "../billing.server.js";
 import { DEFAULT_ZONE_HANDLES } from "../tax-zones.js";
 import {
   defaultSettings,
@@ -18,15 +18,14 @@ export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
 
   try {
-    const billing = await loadBilling(admin);
-    const ready = (await syncBillingAccess(admin)).ready;
+    const synced = await syncBillingAccess(admin);
     return {
       shop: session.shop,
-      settings: ready.settings,
-      discountId: ready.discountId,
-      validationId: ready.validationId,
-      missingScopes: Boolean(ready.missingScopes),
-      locked: !billing.paid,
+      settings: synced.ready.settings,
+      discountId: synced.ready.discountId,
+      validationId: synced.ready.validationId,
+      missingScopes: Boolean(synced.ready.missingScopes),
+      locked: !synced.billing.paid,
       error: null,
     };
   } catch (error) {
@@ -47,9 +46,8 @@ export const action = async ({ request }) => {
   const formData = await request.formData();
 
   try {
-    const billing = await loadBilling(admin);
+    const billing = (await syncBillingAccess(admin)).billing;
     if (!billing.paid) {
-      await syncBillingAccess(admin);
       return {
         ok: false,
         error: "Sin un plan activo no se pueden guardar los ajustes.",

@@ -58,7 +58,21 @@ export function createAdmin({
     createdSubscriptions: 0,
     cancelledSubscriptions: 0,
     lastSubscriptionTest: null,
+    lastReturnUrl: null,
+    subscriptionSeq: 1,
     subscriptionId: billingStatus === "NONE" ? null : "gid://shopify/AppSubscription/1",
+    subscriptions:
+      billingStatus === "NONE"
+        ? []
+        : [
+            {
+              id: "gid://shopify/AppSubscription/1",
+              name: "Plan mensual",
+              status: billingStatus,
+              test: partnerDevelopment,
+              createdAt: "2026-12-01T00:00:00Z",
+            },
+          ],
   };
 
   return {
@@ -72,15 +86,7 @@ export function createAdmin({
           if (state.billingError) {
             return jsonResponse(null, [{ message: "Shopify unavailable" }]);
           }
-          const subscription = state.subscriptionId
-            ? {
-                id: state.subscriptionId,
-                name: "Plan mensual",
-                status: state.billingStatus,
-                test: state.partnerDevelopment,
-                createdAt: "2026-12-01T00:00:00Z",
-              }
-            : null;
+          const subscriptions = state.subscriptions || [];
           return jsonResponse({
             shop: {
               id: "gid://shopify/Shop/1",
@@ -91,18 +97,29 @@ export function createAdmin({
             },
             currentAppInstallation: {
               id: "gid://shopify/AppInstallation/1",
-              activeSubscriptions:
-                subscription && state.billingStatus === "ACTIVE" ? [subscription] : [],
-              allSubscriptions: { nodes: subscription ? [subscription] : [] },
+              activeSubscriptions: subscriptions.filter((item) => item.status === "ACTIVE"),
+              allSubscriptions: { nodes: subscriptions },
             },
           });
         }
 
         if (query.includes("CreateMonthlyPlan")) {
           state.createdSubscriptions += 1;
+          state.subscriptionSeq += 1;
           state.lastSubscriptionTest = options.variables.test;
+          state.lastReturnUrl = options.variables.returnUrl;
           state.billingStatus = "PENDING";
-          state.subscriptionId = "gid://shopify/AppSubscription/2";
+          state.subscriptionId = `gid://shopify/AppSubscription/${state.subscriptionSeq}`;
+          state.subscriptions = [
+            ...(state.subscriptions || []),
+            {
+              id: state.subscriptionId,
+              name: "Plan mensual",
+              status: "PENDING",
+              test: options.variables.test === true,
+              createdAt: `2026-12-${String(10 + state.createdSubscriptions).padStart(2, "0")}T00:00:00Z`,
+            },
+          ];
           return jsonResponse({
             appSubscriptionCreate: {
               confirmationUrl: "https://admin.shopify.com/charges/confirm",
@@ -119,6 +136,9 @@ export function createAdmin({
         if (query.includes("CancelMonthlyPlan")) {
           state.cancelledSubscriptions += 1;
           state.billingStatus = "CANCELLED";
+          state.subscriptions = (state.subscriptions || []).map((item) =>
+            item.id === options.variables.id ? { ...item, status: "CANCELLED" } : item,
+          );
           return jsonResponse({
             appSubscriptionCancel: {
               appSubscription: { id: options.variables.id, status: "CANCELLED" },
