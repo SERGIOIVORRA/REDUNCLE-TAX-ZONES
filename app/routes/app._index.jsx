@@ -19,19 +19,6 @@ export const loader = async ({ request }) => {
 
   try {
     const billing = await loadBilling(admin);
-    if (!billing.paid) {
-      await syncBillingAccess(admin);
-      return {
-        shop: session.shop,
-        settings: defaultSettingsSafe(),
-        discountId: null,
-        validationId: null,
-        missingScopes: false,
-        locked: true,
-        error: "Activa el plan mensual para usar los ajustes.",
-      };
-    }
-
     const ready = (await syncBillingAccess(admin)).ready;
     return {
       shop: session.shop,
@@ -39,7 +26,7 @@ export const loader = async ({ request }) => {
       discountId: ready.discountId,
       validationId: ready.validationId,
       missingScopes: Boolean(ready.missingScopes),
-      locked: false,
+      locked: !billing.paid,
       error: null,
     };
   } catch (error) {
@@ -94,8 +81,6 @@ export default function Index() {
   const customZones = (settings?.zones || []).filter(
     (zone) => !DEFAULT_ZONE_HANDLES.includes(zone.handle),
   );
-  const locked = Boolean(loaderData.locked);
-
   return (
     <s-page heading="Reduncle Tax Zones">
       <div className={styles.hero}>
@@ -145,7 +130,7 @@ export default function Index() {
         </s-banner>
       ) : null}
 
-      {settings && !locked ? (
+      {settings ? (
         <Form method="post">
           <input
             type="hidden"

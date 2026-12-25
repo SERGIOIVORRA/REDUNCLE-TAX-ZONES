@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import {
   cancelMonthlySubscription,
@@ -107,4 +108,28 @@ test("reinstall without a subscription asks for the plan again", async () => {
   const billing = await loadBilling(shop.admin);
   assert.equal(billing.paid, false);
   assert.equal(billing.subscription, null);
+});
+
+test("unpaid home keeps the settings panel and does not redirect to planes", async () => {
+  const layout = fs.readFileSync(new URL("../app/routes/app.jsx", import.meta.url), "utf8");
+  const home = fs.readFileSync(new URL("../app/routes/app._index.jsx", import.meta.url), "utf8");
+
+  assert.equal(layout.includes("redirect(`/app/planes"), false);
+  assert.equal(home.includes("settings && !locked"), false);
+  assert.match(home, /\{settings \? \(/);
+  assert.match(home, /Sin un plan activo no se pueden guardar los ajustes/);
+
+  const shop = createAdmin({
+    billingStatus: "NONE",
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    existingValidation: "gid://shopify/Validation/22",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+  shop.state.subscriptionId = null;
+  const synced = await syncBillingAccess(shop.admin);
+  assert.equal(synced.activated, false);
+  assert.ok(synced.ready.settings);
+  assert.equal(shop.state.discountActive, false);
+  assert.equal(shop.state.validationEnabled, false);
 });
