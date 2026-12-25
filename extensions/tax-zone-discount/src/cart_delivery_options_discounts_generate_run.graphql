@@ -3,14 +3,12 @@ query DeliveryInput {
     billingAddress {
       countryCode
       provinceCode
-      zip
     }
     deliveryGroups {
       id
       deliveryAddress {
         countryCode
         provinceCode
-        zip
       }
       deliveryOptions {
         handle

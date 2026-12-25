@@ -49,9 +49,8 @@ export default function Soporte() {
 
       <h2>¿La aplicación guarda las direcciones del checkout?</h2>
       <p>
-        No. Las Functions leen país, provincia y código postal solo para
-        calcular el precio. Esos datos no se guardan ni se escriben en los
-        registros.
+        No. Las Functions leen solo país y provincia para calcular el
+        precio. Esos datos no se guardan ni se escriben en los registros.
       </p>
 
       <nav className={styles.nav}>

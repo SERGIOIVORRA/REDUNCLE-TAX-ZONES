@@ -92,17 +92,25 @@ function uniqueHandle(base, used) {
   return `${base}-${index}`;
 }
 
+export function zoneNeedsProvince(zone) {
+  return !DEFAULT_ZONE_HANDLES.includes(zone?.handle) && !(zone?.provinceCodes || []).length;
+}
+
 function normalizeZone(zone, fallbackEnabled = true) {
+  const handle = String(zone.handle || slugHandle(zone.name));
+  const provinceCodes = Array.isArray(zone.provinceCodes)
+    ? zone.provinceCodes.map((code) => String(code).toUpperCase())
+    : parseList(zone.provinceCodes).map((code) => code.toUpperCase());
+  const postalOnly = !DEFAULT_ZONE_HANDLES.includes(handle) && provinceCodes.length === 0;
   return {
-    handle: String(zone.handle || slugHandle(zone.name)),
+    handle,
     name: String(zone.name || zone.handle || "Zona"),
     countryCode: String(zone.countryCode || "ES").toUpperCase(),
     postalPrefixes: Array.isArray(zone.postalPrefixes) ? zone.postalPrefixes : parseList(zone.postalPrefixes),
     postalCodes: Array.isArray(zone.postalCodes) ? zone.postalCodes : parseList(zone.postalCodes),
-    provinceCodes: Array.isArray(zone.provinceCodes)
-      ? zone.provinceCodes.map((code) => String(code).toUpperCase())
-      : parseList(zone.provinceCodes).map((code) => code.toUpperCase()),
-    enabled: readEnabled(zone.enabled, fallbackEnabled),
+    provinceCodes,
+    enabled: postalOnly ? false : readEnabled(zone.enabled, fallbackEnabled),
+    needsProvince: postalOnly,
   };
 }
 
@@ -111,8 +119,8 @@ function zoneFromForm(formData, zone) {
     handle: zone.handle,
     name: formData.get(`name-${zone.handle}`) || zone.name,
     countryCode: formData.get(`country-${zone.handle}`) || zone.countryCode,
-    postalPrefixes: parseList(formData.get(`prefixes-${zone.handle}`) ?? (zone.postalPrefixes || []).join(", ")),
-    postalCodes: parseList(formData.get(`codes-${zone.handle}`) ?? (zone.postalCodes || []).join(", ")),
+    postalPrefixes: zone.postalPrefixes || [],
+    postalCodes: zone.postalCodes || [],
     provinceCodes: parseList(formData.get(`provinces-${zone.handle}`) ?? (zone.provinceCodes || []).join(", ")),
     enabled: formData.get(`zone-${zone.handle}`) === "on",
   }, false);
@@ -155,22 +163,21 @@ export function settingsFromForm(formData) {
   const customCountry = String(formData.get("customCountry") || "ES")
     .trim()
     .toUpperCase();
-  const customPrefixes = parseList(formData.get("customPrefixes"));
-  const customCodes = parseList(formData.get("customCodes"));
   const customProvinces = parseList(formData.get("customProvinces")).map((code) =>
     code.toUpperCase(),
   );
 
-  if (customName && (customPrefixes.length || customCodes.length || customProvinces.length)) {
+  if (customName && customProvinces.length) {
     const handle = uniqueHandle(slugHandle(customName), usedHandles);
     settings.zones.push({
       handle,
       name: customName,
       countryCode: customCountry || "ES",
-      postalPrefixes: customPrefixes,
-      postalCodes: customCodes,
+      postalPrefixes: [],
+      postalCodes: [],
       provinceCodes: customProvinces,
       enabled: true,
+      needsProvince: false,
     });
   }
 
@@ -190,7 +197,7 @@ export function toFunctionConfiguration(settings) {
       postalPrefixes: zone.postalPrefixes,
       postalCodes: zone.postalCodes,
       provinceCodes: zone.provinceCodes || defaultProvinceCodes(zone.handle),
-      enabled: zone.enabled,
+      enabled: zone.enabled === true && ((zone.provinceCodes || defaultProvinceCodes(zone.handle)).length > 0),
     })),
   };
 }
@@ -410,7 +417,7 @@ export async function loadSettings(admin) {
   const metaobjects = hasScopes(grantedScopes, ["read_metaobjects"])
     ? await loadMetaobjects(admin)
     : [];
-  settings.zones = mergeStoredZones(stored?.zones, metaobjects);
+  settings.zones = mergeStoredZones(stored?.zones, metaobjects).map((zone) => normalizeZone(zone));
   settings.enabled = readEnabled(settings.enabled, true);
   settings.pricesIncludeVat = readEnabled(settings.pricesIncludeVat, true);
   settings.adjustShipping = readEnabled(settings.adjustShipping, true);

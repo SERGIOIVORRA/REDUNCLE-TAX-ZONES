@@ -61,3 +61,23 @@
   font-size: 0.92rem;
   margin: 0.85rem 0 0;
 }
+
+.actions {
+  background: #ffffff;
+  border: 1px solid #d7e6db;
+  border-radius: 16px;
+  color: #12351f;
+  margin-bottom: 1rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+}
+
+.legal {
+  color: #12351f;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 0.85rem 0 0;
+}
+
+.legal a {
+  color: #12a150;
+}

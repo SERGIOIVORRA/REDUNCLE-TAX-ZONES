@@ -29,15 +29,15 @@ export default function Privacidad() {
       <h2>Datos que leen las Functions y que no se guardan</h2>
       <p>
         Para calcular el precio sin IVA, las Functions de descuento y de
-        validación leen el país, la provincia y el código postal de la
-        dirección de envío y de la dirección de facturación del checkout.
+        validación leen solo el país y la provincia de la dirección de
+        envío y de la dirección de facturación del checkout.
       </p>
       <p>
         Esos datos de dirección se usan solo durante el cálculo del checkout.
         La aplicación no los guarda en su base de datos, no los escribe en
         metafields y no los incluye en los registros. Los registros de
         webhooks anotan el tema, la tienda y, en privacidad, el identificador
-        de tienda. No anotan códigos postales ni direcciones.
+        de tienda. No anotan provincias ni direcciones.
       </p>
 
       <h2>Conservación y borrado</h2>
@@ -76,7 +76,13 @@ export default function Privacidad() {
         Contacto: <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>
       </p>
 
+      <p>
+        El detalle del tratamiento está en{" "}
+        <a href="/tratamiento-datos">Tratamiento de datos</a>.
+      </p>
+
       <nav className={styles.nav}>
+        <a href="/tratamiento-datos">Tratamiento de datos</a>
         <a href="/soporte">Soporte</a>
         <a href="/condiciones">Condiciones</a>
       </nav>

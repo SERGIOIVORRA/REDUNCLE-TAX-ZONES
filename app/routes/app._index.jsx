@@ -79,6 +79,12 @@ export default function Index() {
   const customZones = (settings?.zones || []).filter(
     (zone) => !DEFAULT_ZONE_HANDLES.includes(zone.handle),
   );
+  const activeZones = (settings?.zones || []).filter(
+    (zone) => zone.enabled === true && (zone.provinceCodes || []).length > 0,
+  );
+  const postalOnlyZones = customZones.filter(
+    (zone) => zone.needsProvince === true || !(zone.provinceCodes || []).length,
+  );
   return (
     <s-page heading="Reduncle Tax Zones">
       <div className={styles.hero}>
@@ -91,17 +97,18 @@ export default function Index() {
             Precio sin IVA. Si aún no hay envío, se usa la facturación.
           </p>
           <div className={styles.pills}>
-            <span className={styles.pill}>Canarias</span>
-            <span className={styles.pill}>Ceuta</span>
-            <span className={styles.pill}>Melilla</span>
+            {activeZones.map((zone) => (
+              <span className={styles.pill} key={zone.handle}>
+                {zone.name}
+              </span>
+            ))}
           </div>
         </div>
       </div>
 
       <s-section heading="Cómo se aplica">
         <s-paragraph>
-          La zona se detecta por código postal y, si falta, por provincia.
-          IGIC e IPSI no los calcula esta app.
+          La zona se detecta por provincia. IGIC e IPSI no los calcula esta app.
         </s-paragraph>
         <s-paragraph>
           Si los precios no incluyen IVA, no se aplica descuento: Shopify ya
@@ -125,6 +132,14 @@ export default function Index() {
       {actionData?.ok ? (
         <s-banner tone="success" heading="Configuración guardada">
           Shopify ha confirmado las zonas, el descuento y la validación.
+        </s-banner>
+      ) : null}
+
+      {postalOnlyZones.length ? (
+        <s-banner tone="warning" heading="Zona sin provincia">
+          Hay una zona propia guardada solo con códigos postales. No se ha
+          borrado. Está desactivada hasta que indiques país y códigos de
+          provincia.
         </s-banner>
       ) : null}
 
@@ -180,7 +195,7 @@ export default function Index() {
                 .map((zone) => (
                   <s-checkbox
                     key={`${zone.handle}-${zone.enabled}`}
-                    label={`${zone.name} (${zone.countryCode} ${(zone.postalPrefixes || []).join(", ")})`}
+                    label={`${zone.name} (${zone.countryCode} ${(zone.provinceCodes || []).join(", ")})`}
                     name={`zone-${zone.handle}`}
                     checked={zone.enabled}
                   ></s-checkbox>
@@ -198,8 +213,14 @@ export default function Index() {
                         key={`${zone.handle}-${zone.enabled}`}
                         label={`Activar ${zone.name}`}
                         name={`zone-${zone.handle}`}
-                        checked={zone.enabled}
+                        checked={zone.enabled === true && (zone.provinceCodes || []).length > 0}
                       ></s-checkbox>
+                      {zone.needsProvince || !(zone.provinceCodes || []).length ? (
+                        <s-banner tone="warning" heading="Zona desactivada">
+                          Esta zona solo tenía códigos postales. Añade códigos
+                          de provincia para poder activarla. No se ha borrado.
+                        </s-banner>
+                      ) : null}
                       <s-text-field
                         label="Nombre"
                         name={`name-${zone.handle}`}
@@ -209,16 +230,6 @@ export default function Index() {
                         label="País"
                         name={`country-${zone.handle}`}
                         value={zone.countryCode}
-                      ></s-text-field>
-                      <s-text-field
-                        label="Prefijos de código postal"
-                        name={`prefixes-${zone.handle}`}
-                        value={(zone.postalPrefixes || []).join(", ")}
-                      ></s-text-field>
-                      <s-text-field
-                        label="Códigos postales exactos"
-                        name={`codes-${zone.handle}`}
-                        value={(zone.postalCodes || []).join(", ")}
                       ></s-text-field>
                       <s-text-field
                         label="Códigos de provincia"
@@ -243,16 +254,6 @@ export default function Index() {
                 label="País"
                 name="customCountry"
                 value="ES"
-              ></s-text-field>
-              <s-text-field
-                label="Prefijos de código postal"
-                name="customPrefixes"
-                placeholder="35, 38"
-              ></s-text-field>
-              <s-text-field
-                label="Códigos postales exactos"
-                name="customCodes"
-                placeholder="35001"
               ></s-text-field>
               <s-text-field
                 label="Códigos de provincia"
@@ -280,6 +281,10 @@ export default function Index() {
           {" · "}
           <s-link href="https://reduncle-tax-zones.onrender.com/condiciones" target="_blank">
             Condiciones
+          </s-link>
+          {" · "}
+          <s-link href="https://reduncle-tax-zones.onrender.com/tratamiento-datos" target="_blank">
+            Tratamiento de datos
           </s-link>
         </s-paragraph>
       </s-section>

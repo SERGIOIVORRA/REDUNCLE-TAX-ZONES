@@ -3,7 +3,6 @@ query CartInput {
     billingAddress {
       countryCode
       provinceCode
-      zip
     }
     lines {
       id
@@ -32,7 +31,6 @@ query CartInput {
       deliveryAddress {
         countryCode
         provinceCode
-        zip
       }
     }
   }

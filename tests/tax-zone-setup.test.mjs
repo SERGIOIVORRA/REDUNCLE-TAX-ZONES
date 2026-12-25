@@ -155,9 +155,9 @@ test("custom zones can be edited and deleted", async () => {
     handle: "custom-andorra",
     name: "Andorra",
     countryCode: "AD",
-    postalPrefixes: ["AD"],
+    postalPrefixes: [],
     postalCodes: [],
-    provinceCodes: [],
+    provinceCodes: ["07"],
     enabled: true,
   });
   await saveSettings(shop.admin, created);
@@ -177,7 +177,7 @@ test("custom zones can be edited and deleted", async () => {
   formData.set("zone-custom-andorra", "on");
   formData.set("name-custom-andorra", "Andorra editada");
   formData.set("country-custom-andorra", "AD");
-  formData.set("prefixes-custom-andorra", "AD5");
+  formData.set("provinces-custom-andorra", "08");
   await saveSettings(shop.admin, settingsFromForm(formData));
 
   let reloaded = await loadSettings(shop.admin);

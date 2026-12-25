@@ -6,13 +6,11 @@ query CartValidationsGenerateRunInput {
     billingAddress {
       countryCode
       provinceCode
-      zip
     }
     deliveryGroups {
       deliveryAddress {
         countryCode
         provinceCode
-        zip
       }
     }
   }

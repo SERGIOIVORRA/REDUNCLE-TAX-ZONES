@@ -16,12 +16,6 @@ import {
 } from "../billing.server.js";
 import styles from "../styles/planes-panel.module.css";
 
-function statusTone(status) {
-  if (status === "ACTIVE") return "success";
-  if (status === "PENDING" || status === "FROZEN") return "warning";
-  return "neutral";
-}
-
 function activateLabel(status) {
   return status === "PENDING" ? "Terminar el pago" : "Activar plan";
 }
@@ -107,9 +101,9 @@ export default function Planes() {
             {PLAN_AMOUNT} {PLAN_CURRENCY} / 30 días
           </h2>
           <div className={styles.statusRow}>
-            <s-badge tone={statusTone(status)}>
+            <span className={styles.status}>
               {billing ? billing.label : "sin consultar"}
-            </s-badge>
+            </span>
             <span className={styles.status}>Sin prueba gratis</span>
           </div>
           <ul className={styles.includes}>
@@ -118,30 +112,43 @@ export default function Planes() {
             ))}
           </ul>
 
-          {billing?.paid ? (
-            <Form method="post">
-              <input type="hidden" name="intent" value="cancel" />
-              <s-checkbox
-                label="Confirmo que quiero cancelar el plan"
-                name="confirmCancel"
-              ></s-checkbox>
-              <s-button type="submit" tone="critical" loading={busy}>
-                Cancelar plan
-              </s-button>
-            </Form>
-          ) : (
-            <Form method="post">
-              <input type="hidden" name="intent" value="activate" />
-              <s-button type="submit" variant="primary" loading={busy} disabled={!billing}>
-                {activateLabel(status)}
-              </s-button>
-            </Form>
-          )}
-
           {billing?.testCharge ? (
             <p className={styles.note}>Esta tienda de desarrollo usa un cobro de prueba.</p>
           ) : null}
         </div>
+      </div>
+
+      <div className={styles.actions}>
+        {billing?.paid ? (
+          <Form method="post">
+            <input type="hidden" name="intent" value="cancel" />
+            <s-checkbox
+              label="Confirmo que quiero cancelar el plan"
+              name="confirmCancel"
+            ></s-checkbox>
+            <s-button type="submit" tone="critical" loading={busy}>
+              Cancelar plan
+            </s-button>
+          </Form>
+        ) : (
+          <Form method="post">
+            <input type="hidden" name="intent" value="activate" />
+            <s-button type="submit" variant="primary" loading={busy} disabled={!billing}>
+              {activateLabel(status)}
+            </s-button>
+            <p className={styles.legal}>
+              Al activar aceptas las{" "}
+              <s-link href="https://reduncle-tax-zones.onrender.com/condiciones" target="_blank">
+                condiciones
+              </s-link>{" "}
+              y el{" "}
+              <s-link href="https://reduncle-tax-zones.onrender.com/tratamiento-datos" target="_blank">
+                tratamiento de datos
+              </s-link>
+              .
+            </p>
+          </Form>
+        )}
       </div>
 
       {error ? (
@@ -175,6 +182,10 @@ export default function Planes() {
           {" · "}
           <s-link href="https://reduncle-tax-zones.onrender.com/condiciones" target="_blank">
             Condiciones
+          </s-link>
+          {" · "}
+          <s-link href="https://reduncle-tax-zones.onrender.com/tratamiento-datos" target="_blank">
+            Tratamiento de datos
           </s-link>
         </s-paragraph>
       </s-section>

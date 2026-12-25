@@ -53,8 +53,14 @@ export default function Condiciones() {
         Contacto: <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>
       </p>
 
+      <p>
+        Al activar el plan aceptas estas condiciones y el{" "}
+        <a href="/tratamiento-datos">tratamiento de datos</a>.
+      </p>
+
       <nav className={styles.nav}>
         <a href="/privacidad">Privacidad</a>
+        <a href="/tratamiento-datos">Tratamiento de datos</a>
         <a href="/soporte">Soporte</a>
       </nav>
     </main>

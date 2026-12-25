@@ -3,7 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 
 test("public pages do not require Shopify login", () => {
-  for (const file of ["privacidad.jsx", "soporte.jsx", "condiciones.jsx"]) {
+  for (const file of ["privacidad.jsx", "soporte.jsx", "condiciones.jsx", "tratamiento-datos.jsx"]) {
     const source = fs.readFileSync(new URL(`../app/routes/${file}`, import.meta.url), "utf8");
     assert.equal(source.includes("authenticate.admin"), false);
     assert.equal(source.includes("LEGAL_EMAIL"), true);
@@ -18,7 +18,20 @@ test("public pages do not require Shopify login", () => {
 
 test("privacy page states address data is not stored or logged", () => {
   const source = fs.readFileSync(new URL("../app/routes/privacidad.jsx", import.meta.url), "utf8");
-  assert.match(source, /país, la provincia y el código postal/);
+  assert.match(source, /solo el país y la provincia/);
   assert.match(source, /no los guarda/);
   assert.match(source, /no los incluye en los registros/);
+  assert.match(source, /\/tratamiento-datos/);
+});
+
+test("data processing page explains data use without inventing legal identity", () => {
+  const source = fs.readFileSync(new URL("../app/routes/tratamiento-datos.jsx", import.meta.url), "utf8");
+  assert.match(source, /Qué datos/);
+  assert.match(source, /Para qué/);
+  assert.match(source, /Conservación/);
+  assert.match(source, /Medidas/);
+  assert.match(source, /Proveedores/);
+  assert.match(source, /Borrado/);
+  assert.match(source, /solo el país y la provincia/);
+  assert.equal(source.includes("authenticate.admin"), false);
 });

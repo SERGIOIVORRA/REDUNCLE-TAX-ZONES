@@ -259,4 +259,6 @@ test("billing return URL opens Planes inside Shopify admin", () => {
   assert.match(planes, /PLAN_AMOUNT\} \{PLAN_CURRENCY\} \/ 30 días/);
   assert.match(planes, /Terminar el pago/);
   assert.equal(planes.includes("Identificador"), false);
+  assert.match(planes, /Al activar aceptas las/);
+  assert.match(planes, /tratamiento de datos/);
 });

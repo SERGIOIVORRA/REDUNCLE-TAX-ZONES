@@ -1,11 +1,5 @@
 const DEFAULT_VAT_RATE = 21;
 
-export function normalizePostalCode(zip) {
-  return String(zip || "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "");
-}
-
 export function normalizeProvinceCode(provinceCode) {
   return String(provinceCode || "")
     .toUpperCase()
@@ -27,16 +21,11 @@ export function parseConfiguration(raw) {
       .map((zone) => ({
         name: String(zone.name || "Zona"),
         countryCode: String(zone.countryCode || "ES").toUpperCase(),
-        postalPrefixes: Array.isArray(zone.postalPrefixes)
-          ? zone.postalPrefixes.map((prefix) => normalizePostalCode(prefix)).filter(Boolean)
-          : [],
-        postalCodes: Array.isArray(zone.postalCodes)
-          ? zone.postalCodes.map((code) => normalizePostalCode(code)).filter(Boolean)
-          : [],
         provinceCodes: Array.isArray(zone.provinceCodes)
           ? zone.provinceCodes.map((code) => normalizeProvinceCode(code)).filter(Boolean)
           : [],
-      })),
+      }))
+      .filter((zone) => zone.provinceCodes.length > 0),
   };
 }
 
@@ -44,26 +33,20 @@ export function isAddressComplete(address) {
   if (!address) return false;
   const countryCode = String(address.countryCode || "").toUpperCase();
   if (!countryCode) return false;
-  return Boolean(normalizePostalCode(address.zip) || normalizeProvinceCode(address.provinceCode));
+  return Boolean(normalizeProvinceCode(address.provinceCode));
 }
 
 export function findMatchingZone(configuration, address) {
   if (!configuration?.enabled || !address) return null;
 
   const countryCode = String(address.countryCode || "").toUpperCase();
-  if (!countryCode) return null;
-
-  const postalCode = normalizePostalCode(address.zip);
   const provinceCode = normalizeProvinceCode(address.provinceCode);
+  if (!countryCode || !provinceCode) return null;
 
   return (
     configuration.zones.find((zone) => {
       if (zone.countryCode !== countryCode) return false;
-      if (postalCode) {
-        if (zone.postalCodes.includes(postalCode)) return true;
-        return zone.postalPrefixes.some((prefix) => postalCode.startsWith(prefix));
-      }
-      return Boolean(provinceCode) && zone.provinceCodes.includes(provinceCode);
+      return zone.provinceCodes.includes(provinceCode);
     }) || null
   );
 }
