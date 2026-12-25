@@ -1,0 +1,6 @@
+name = "React Router"
+roles = ["frontend", "backend"]
+webhooks_path = "/webhooks/app/uninstalled"
+[commands]
+predev = "node scripts/run-with-storage.mjs npx prisma generate"
+dev = "node scripts/run-with-storage.mjs npx prisma migrate deploy && npm exec react-router dev"
