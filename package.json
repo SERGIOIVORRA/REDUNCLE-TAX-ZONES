@@ -17,7 +17,8 @@
     "prisma": "prisma",
     "graphql-codegen": "graphql-codegen",
     "vite": "vite",
-    "typecheck": "react-router typegen && tsc --noEmit"
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "test": "node --test --test-concurrency=1 tests/token-encryption.test.mjs tests/session-storage-encryption.test.mjs tests/token-refresh.test.mjs tests/webhook-hmac.test.mjs tests/shop-data.test.mjs tests/tax-zone.test.mjs"
   },
   "type": "module",
   "engines": {

@@ -45,16 +45,16 @@ export default function App() {
         )}
         <ul className={styles.list}>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Territorios</strong>. El comerciante elige dónde no debe
+            cobrarse el IVA español.
           </li>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Productos</strong>. Cada territorio podrá tener sus propios
+            productos exentos.
           </li>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Panel en español</strong>. Toda la configuración se hace
+            desde la aplicación, sin tocar código.
           </li>
         </ul>
       </div>

@@ -1,0 +1,24 @@
+query DeliveryInput {
+  cart {
+    deliveryGroups {
+      id
+      deliveryAddress {
+        countryCode
+        zip
+      }
+      deliveryOptions {
+        handle
+        deliveryMethodType
+        cost {
+          amount
+        }
+      }
+    }
+  }
+  discount {
+    discountClasses
+    metafield(namespace: "$app", key: "function-configuration") {
+      jsonValue
+    }
+  }
+}
