@@ -4,152 +4,11 @@ import {
   ensureTaxZonesReady,
   saveSettings,
   defaultSettings,
+  deactivateTaxZoneFeatures,
+  loadSettings,
+  settingsFromForm,
 } from "../app/tax-zones.server.js";
-
-function jsonResponse(data, errors = []) {
-  return {
-    json: async () => ({ data, errors }),
-  };
-}
-
-function createAdmin({
-  scopes = ["write_discounts", "read_discounts", "write_validations", "read_validations"],
-  discountId = null,
-  validationId = null,
-  existingDiscount = null,
-  existingValidation = null,
-} = {}) {
-  const calls = [];
-  const state = {
-    discountId,
-    validationId,
-    existingDiscount,
-    existingValidation,
-    createdDiscounts: 0,
-    createdValidations: 0,
-    updatedValidations: [],
-  };
-
-  return {
-    calls,
-    state,
-    admin: {
-      graphql: async (query, options = {}) => {
-        calls.push({ query, variables: options.variables });
-
-        if (query.includes("TaxZoneSettings")) {
-          return jsonResponse({
-            shop: {
-              id: "gid://shopify/Shop/1",
-              discountIdApp: state.discountId ? { value: state.discountId } : null,
-              discountIdLegacy: null,
-              validationIdApp: state.validationId ? { value: state.validationId } : null,
-              validationIdLegacy: null,
-              settingsApp: { jsonValue: defaultSettings() },
-              settingsLegacy: null,
-            },
-            currentAppInstallation: {
-              accessScopes: scopes.map((handle) => ({ handle })),
-            },
-          });
-        }
-
-        if (query.includes("TaxZoneMetaobjects")) {
-          return jsonResponse({ metaobjects: { nodes: [] } });
-        }
-
-        if (query.includes("ExistingTaxZoneDiscount")) {
-          return jsonResponse({
-            discountNodes: {
-              nodes: state.existingDiscount
-                ? [
-                    {
-                      id: state.existingDiscount,
-                      discount: {
-                        title: "Precio sin IVA",
-                        discountId: state.existingDiscount,
-                        status: "ACTIVE",
-                      },
-                    },
-                  ]
-                : [],
-            },
-          });
-        }
-
-        if (query.includes("ExistingTaxZoneValidations")) {
-          if (!scopes.includes("read_validations") && !scopes.includes("write_validations")) {
-            return jsonResponse(null, [{ message: "Access denied for validations field." }]);
-          }
-          return jsonResponse({
-            validations: {
-              nodes: state.existingValidation
-                ? [{ id: state.existingValidation, title: "Direcciones de zona fiscal", enabled: true, blockOnFailure: false }]
-                : [],
-            },
-          });
-        }
-
-        if (query.includes("UpsertTaxZone")) {
-          return jsonResponse({
-            metaobjectUpsert: { metaobject: { id: "gid://shopify/Metaobject/1", handle: "canarias" }, userErrors: [] },
-          });
-        }
-
-        if (query.includes("UpdateTaxZoneDiscount")) {
-          return jsonResponse({
-            discountAutomaticAppUpdate: {
-              automaticAppDiscount: { discountId: options.variables.id },
-              userErrors: [],
-            },
-          });
-        }
-
-        if (query.includes("CreateTaxZoneDiscount")) {
-          state.createdDiscounts += 1;
-          state.existingDiscount = "gid://shopify/DiscountAutomaticNode/99";
-          return jsonResponse({
-            discountAutomaticAppCreate: {
-              automaticAppDiscount: { discountId: state.existingDiscount },
-              userErrors: [],
-            },
-          });
-        }
-
-        if (query.includes("UpdateTaxZoneValidation")) {
-          state.updatedValidations.push(options.variables.validation);
-          return jsonResponse({
-            validationUpdate: {
-              validation: { id: options.variables.id },
-              userErrors: [],
-            },
-          });
-        }
-
-        if (query.includes("CreateTaxZoneValidation")) {
-          state.createdValidations += 1;
-          state.existingValidation = "gid://shopify/Validation/77";
-          return jsonResponse({
-            validationCreate: {
-              validation: { id: state.existingValidation },
-              userErrors: [],
-            },
-          });
-        }
-
-        if (query.includes("SaveTaxZoneSettings")) {
-          for (const metafield of options.variables.metafields) {
-            if (metafield.key === "tax_zone_discount_id") state.discountId = metafield.value;
-            if (metafield.key === "tax_zone_validation_id") state.validationId = metafield.value;
-          }
-          return jsonResponse({ metafieldsSet: { userErrors: [] } });
-        }
-
-        throw new Error(`Unhandled query: ${query}`);
-      },
-    },
-  };
-}
+import { createAdmin } from "./mock-admin.mjs";
 
 test("existing Precio sin IVA discount is reused instead of creating another", async () => {
   const shop = createAdmin({
@@ -190,6 +49,30 @@ test("new validation is created with blockOnFailure false", async () => {
   assert.equal(createCall.variables.validation.enable, true);
 });
 
+test("missing metaobject scopes keep settings readable and skip zone writes", async () => {
+  const shop = createAdmin({
+    scopes: [
+      "write_discounts",
+      "read_discounts",
+      "write_validations",
+      "read_validations",
+      "write_metaobjects",
+    ],
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    existingValidation: "gid://shopify/Validation/22",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+
+  const ready = await ensureTaxZonesReady(shop.admin);
+  assert.equal(ready.missingScopes, true);
+  assert.equal(ready.settings.zones.length > 0, true);
+
+  const saved = await saveSettings(shop.admin, defaultSettings());
+  assert.equal(saved.missingScopes, true);
+  assert.equal(shop.calls.some((call) => call.query.includes("UpsertTaxZone")), false);
+});
+
 test("missing validation scopes keep the panel usable and skip validation writes", async () => {
   const shop = createAdmin({
     scopes: ["write_discounts", "read_discounts"],
@@ -204,4 +87,146 @@ test("missing validation scopes keep the panel usable and skip validation writes
   const saved = await saveSettings(shop.admin, defaultSettings());
   assert.equal(saved.missingScopes, true);
   assert.equal(shop.state.createdValidations, 0);
+});
+
+test("unchecking Canarias persists after save and reload", async () => {
+  const shop = createAdmin({
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    existingValidation: "gid://shopify/Validation/22",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+
+  const settings = defaultSettings();
+  settings.zones = settings.zones.map((zone) =>
+    zone.handle === "canarias" ? { ...zone, enabled: false } : zone,
+  );
+
+  const saved = await saveSettings(shop.admin, settings);
+  const reloaded = await loadSettings(shop.admin);
+  const canarias = reloaded.settings.zones.find((zone) => zone.handle === "canarias");
+
+  assert.equal(saved.settings.zones.find((zone) => zone.handle === "canarias").enabled, false);
+  assert.equal(canarias.enabled, false);
+  assert.equal(
+    shop.state.discountConfiguration.zones.find((zone) => zone.name === "Canarias").enabled,
+    false,
+  );
+  assert.equal(
+    shop.calls.some((call) => call.query.includes("SetFunctionConfiguration")),
+    true,
+  );
+});
+
+test("each default zone can be turned off and on", async () => {
+  const shop = createAdmin({
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    existingValidation: "gid://shopify/Validation/22",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+
+  for (const handle of ["canarias", "ceuta", "melilla"]) {
+    const off = defaultSettings();
+    off.zones = off.zones.map((zone) =>
+      zone.handle === handle ? { ...zone, enabled: false } : zone,
+    );
+    await saveSettings(shop.admin, off);
+    let reloaded = await loadSettings(shop.admin);
+    assert.equal(reloaded.settings.zones.find((zone) => zone.handle === handle).enabled, false);
+
+    const on = defaultSettings();
+    await saveSettings(shop.admin, on);
+    reloaded = await loadSettings(shop.admin);
+    assert.equal(reloaded.settings.zones.find((zone) => zone.handle === handle).enabled, true);
+  }
+});
+
+test("custom zones can be edited and deleted", async () => {
+  const shop = createAdmin({
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    existingValidation: "gid://shopify/Validation/22",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+
+  const created = defaultSettings();
+  created.zones.push({
+    handle: "custom-andorra",
+    name: "Andorra",
+    countryCode: "AD",
+    postalPrefixes: ["AD"],
+    postalCodes: [],
+    provinceCodes: [],
+    enabled: true,
+  });
+  await saveSettings(shop.admin, created);
+
+  const formData = new FormData();
+  formData.set("enabled", "on");
+  formData.set("pricesIncludeVat", "on");
+  formData.set("adjustShipping", "on");
+  formData.set("defaultVatRate", "21");
+  formData.set("zone-canarias", "on");
+  formData.set("zone-ceuta", "on");
+  formData.set("zone-melilla", "on");
+  formData.set(
+    "savedCustomZones",
+    JSON.stringify(created.zones.filter((zone) => zone.handle === "custom-andorra")),
+  );
+  formData.set("zone-custom-andorra", "on");
+  formData.set("name-custom-andorra", "Andorra editada");
+  formData.set("country-custom-andorra", "AD");
+  formData.set("prefixes-custom-andorra", "AD5");
+  await saveSettings(shop.admin, settingsFromForm(formData));
+
+  let reloaded = await loadSettings(shop.admin);
+  assert.equal(reloaded.settings.zones.find((zone) => zone.handle === "custom-andorra").name, "Andorra editada");
+
+  formData.set("delete-custom-andorra", "on");
+  await saveSettings(shop.admin, settingsFromForm(formData));
+  reloaded = await loadSettings(shop.admin);
+  assert.equal(reloaded.settings.zones.some((zone) => zone.handle === "custom-andorra"), false);
+});
+
+test("save fails when Shopify userErrors are returned", async () => {
+  const shop = createAdmin({
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    existingValidation: "gid://shopify/Validation/22",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+  const original = shop.admin.graphql;
+  shop.admin.graphql = async (query, options) => {
+    if (query.includes("UpsertTaxZone")) {
+      return {
+        json: async () => ({
+          data: {
+            metaobjectUpsert: {
+              metaobject: null,
+              userErrors: [{ message: "Value is invalid" }],
+            },
+          },
+          errors: [],
+        }),
+      };
+    }
+    return original(query, options);
+  };
+
+  await assert.rejects(() => saveSettings(shop.admin, defaultSettings()), /Value is invalid/);
+});
+
+test("without a plan the discount and validation stay deactivated", async () => {
+  const shop = createAdmin({
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    existingValidation: "gid://shopify/Validation/22",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+
+  await deactivateTaxZoneFeatures(shop.admin);
+  assert.equal(shop.state.discountActive, false);
+  assert.equal(shop.state.validationEnabled, false);
+  assert.equal(shop.state.updatedValidations.at(-1).blockOnFailure, false);
 });

@@ -1,6 +1,6 @@
 import { authenticate, unauthenticated } from "../shopify.server";
 import db from "../db.server";
-import { ensureTaxZonesReady } from "../tax-zones.server.js";
+import { syncBillingAccess } from "../billing.server.js";
 
 export const action = async ({ request }) => {
   const { payload, session, topic, shop } = await authenticate.webhook(request);
@@ -21,7 +21,7 @@ export const action = async ({ request }) => {
 
   try {
     const { admin } = await unauthenticated.admin(shop);
-    await ensureTaxZonesReady(admin);
+    await syncBillingAccess(admin);
   } catch (error) {
     console.error("[webhook] scopes-update activation failed", {
       shop,

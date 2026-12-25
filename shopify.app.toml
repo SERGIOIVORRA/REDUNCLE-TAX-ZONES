@@ -7,7 +7,7 @@ name = "REDUNCLE TAX ZONES"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_discounts,read_discounts,write_validations,read_validations"
+scopes = "write_products,write_metaobjects,read_metaobjects,write_metaobject_definitions,write_discounts,read_discounts,write_validations,read_validations"
 
 [discount.metafields.app.function-configuration]
 type = "json"
@@ -84,6 +84,10 @@ api_version = "2027-01"
   [[webhooks.subscriptions]]
   uri = "/webhooks/app/scopes_update"
   topics = [ "app/scopes_update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/subscriptions_update"
+  topics = [ "app_subscriptions/update" ]
 
   [[webhooks.subscriptions]]
   uri = "/webhooks/compliance"

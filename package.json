@@ -18,7 +18,7 @@
     "graphql-codegen": "graphql-codegen",
     "vite": "vite",
     "typecheck": "react-router typegen && tsc --noEmit",
-    "test": "node --test --test-concurrency=1 tests/token-encryption.test.mjs tests/session-storage-encryption.test.mjs tests/token-refresh.test.mjs tests/webhook-hmac.test.mjs tests/shop-data.test.mjs tests/tax-zone.test.mjs tests/tax-zone-setup.test.mjs"
+    "test": "node --test --test-concurrency=1 tests/token-encryption.test.mjs tests/session-storage-encryption.test.mjs tests/token-refresh.test.mjs tests/webhook-hmac.test.mjs tests/shop-data.test.mjs tests/tax-zone.test.mjs tests/tax-zone-setup.test.mjs tests/billing.test.mjs tests/privacy-webhooks.test.mjs tests/public-pages.test.mjs"
   },
   "type": "module",
   "engines": {

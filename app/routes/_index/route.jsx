@@ -49,14 +49,21 @@ export default function App() {
             cobrarse el IVA español.
           </li>
           <li>
-            <strong>Productos</strong>. Cada territorio podrá tener sus propios
-            productos exentos.
+            <strong>Plan mensual</strong>. 50 USD cada 30 días, cobrado por
+            Shopify. Sin plan activo la app no aplica el descuento.
           </li>
           <li>
             <strong>Panel en español</strong>. Toda la configuración se hace
             desde la aplicación, sin tocar código.
           </li>
         </ul>
+        <p className={styles.text}>
+          <a href="/privacidad">Privacidad</a>
+          {" · "}
+          <a href="/soporte">Soporte</a>
+          {" · "}
+          <a href="/condiciones">Condiciones</a>
+        </p>
       </div>
     </div>
   );

@@ -92,6 +92,19 @@ test("custom zone from the form is stored", () => {
   assert.equal(settings.zones.at(-1).countryCode, "AD");
 });
 
+test("unchecked Canarias stays disabled in the form settings", () => {
+  const formData = new FormData();
+  formData.set("enabled", "on");
+  formData.set("pricesIncludeVat", "on");
+  formData.set("adjustShipping", "on");
+  formData.set("defaultVatRate", "21");
+  formData.set("zone-ceuta", "on");
+  formData.set("zone-melilla", "on");
+
+  const settings = settingsFromForm(formData);
+  assert.equal(settings.zones.find((zone) => zone.handle === "canarias").enabled, false);
+});
+
 test("discount uses shipping address when it is present", () => {
   const selected = readDiscountAddress(
     configuration,

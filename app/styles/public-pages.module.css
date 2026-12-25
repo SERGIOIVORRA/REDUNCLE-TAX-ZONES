@@ -1,0 +1,44 @@
+.page {
+  background: #f6f7f4;
+  color: #12351f;
+  font-family: Inter, sans-serif;
+  margin: 0 auto;
+  max-width: 48rem;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.kicker {
+  color: #12a150;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.5rem;
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: 2rem;
+  line-height: 1.2;
+  margin: 0 0 1rem;
+}
+
+.page h2 {
+  font-size: 1.15rem;
+  margin: 1.6rem 0 0.5rem;
+}
+
+.page p,
+.page li {
+  line-height: 1.55;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+}
+
+.nav a {
+  color: #12a150;
+}

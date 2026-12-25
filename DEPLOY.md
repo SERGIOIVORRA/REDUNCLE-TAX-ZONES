@@ -24,7 +24,7 @@ Obligatorias:
 | --- | --- |
 | `SHOPIFY_API_KEY` | Client ID de la app |
 | `SHOPIFY_API_SECRET` | Client secret de la app |
-| `SCOPES` | Scopes autorizados |
+| `SCOPES` | `write_products,write_metaobjects,read_metaobjects,write_metaobject_definitions,write_discounts,read_discounts,write_validations,read_validations` |
 | `SHOPIFY_APP_URL` | URL pública HTTPS del servicio Render |
 | `NODE_ENV` | `production` |
 | `PERSISTENT_DISK_PATH` | Ruta de montaje del disco |
@@ -57,3 +57,11 @@ Cuando Render asigne la URL pública:
 ## Comprobación
 
 `GET /health` debe devolver `ok: true` sin exponer secretos.
+
+Páginas públicas, sin login:
+
+- `https://reduncle-tax-zones.onrender.com/privacidad`
+- `https://reduncle-tax-zones.onrender.com/soporte`
+- `https://reduncle-tax-zones.onrender.com/condiciones`
+
+El plan de pago no necesita una variable de entorno nueva. `test: true` solo se usa cuando Shopify marca la tienda como `partnerDevelopment`.
