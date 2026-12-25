@@ -7,7 +7,7 @@ name = "REDUNCLE TAX ZONES"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_discounts,read_discounts"
+scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_discounts,read_discounts,write_validations,read_validations"
 
 [discount.metafields.app.function-configuration]
 type = "json"
@@ -18,6 +18,16 @@ access.admin = "merchant_read_write"
 type = "single_line_text_field"
 name = "ID del descuento de zonas fiscales"
 access.admin = "merchant_read"
+
+[shop.metafields.app.tax_zone_validation_id]
+type = "single_line_text_field"
+name = "ID de la validación de zonas fiscales"
+access.admin = "merchant_read"
+
+[validation.metafields.app.function-configuration]
+type = "json"
+name = "Configuración de validación de zonas fiscales"
+access.admin = "merchant_read_write"
 
 [shop.metafields.app.tax_zone_settings]
 type = "json"
@@ -54,6 +64,10 @@ type = "list.single_line_text_field"
 
 [metaobjects.app.tax_zone.fields.postal_codes]
 name = "Códigos postales"
+type = "list.single_line_text_field"
+
+[metaobjects.app.tax_zone.fields.province_codes]
+name = "Códigos de provincia"
 type = "list.single_line_text_field"
 
 [metaobjects.app.tax_zone.fields.enabled]

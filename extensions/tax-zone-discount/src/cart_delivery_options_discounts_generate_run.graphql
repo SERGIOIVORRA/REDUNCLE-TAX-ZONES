@@ -1,9 +1,15 @@
 query DeliveryInput {
   cart {
+    billingAddress {
+      countryCode
+      provinceCode
+      zip
+    }
     deliveryGroups {
       id
       deliveryAddress {
         countryCode
+        provinceCode
         zip
       }
       deliveryOptions {

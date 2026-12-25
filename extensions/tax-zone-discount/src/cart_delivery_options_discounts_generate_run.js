@@ -1,13 +1,10 @@
 import {
   DeliveryDiscountSelectionStrategy,
-  DeliveryMethod,
   DiscountClass,
 } from "../generated/api";
 import {
-  discountMessage,
-  findMatchingZone,
+  calculateShippingDiscounts,
   parseConfiguration,
-  vatIncludedAmount,
 } from "./tax-zone.js";
 
 /**
@@ -30,37 +27,10 @@ export function cartDeliveryOptionsDiscountsGenerateRun(input) {
   const configuration = parseConfiguration(
     input.discount.metafield?.jsonValue,
   );
-  if (!configuration.pricesIncludeVat || !configuration.adjustShipping) {
-    return { operations: [] };
-  }
-
-  const candidates = [];
-  for (const group of input.cart.deliveryGroups) {
-    const zone = findMatchingZone(configuration, group.deliveryAddress);
-    if (!zone) continue;
-
-    for (const option of group.deliveryOptions) {
-      if (option.deliveryMethodType !== DeliveryMethod.Shipping) continue;
-
-      const discountAmount = vatIncludedAmount(
-        option.cost.amount,
-        configuration.defaultVatRate,
-      );
-      if (discountAmount <= 0) continue;
-
-      candidates.push({
-        message: discountMessage(zone.name),
-        targets: [{ deliveryOption: { handle: option.handle } }],
-        value: {
-          fixedAmount: {
-            amount: discountAmount.toFixed(2),
-          },
-        },
-      });
-    }
-  }
-
-  if (!candidates.length) {
+  const discounts = calculateShippingDiscounts(configuration, input.cart).filter(
+    (discount) => discount.handle,
+  );
+  if (!discounts.length) {
     return { operations: [] };
   }
 
@@ -68,7 +38,15 @@ export function cartDeliveryOptionsDiscountsGenerateRun(input) {
     operations: [
       {
         deliveryDiscountsAdd: {
-          candidates,
+          candidates: discounts.map((discount) => ({
+            message: discount.message,
+            targets: [{ deliveryOption: { handle: discount.handle } }],
+            value: {
+              fixedAmount: {
+                amount: discount.amount.toFixed(2),
+              },
+            },
+          })),
           selectionStrategy: DeliveryDiscountSelectionStrategy.All,
         },
       },

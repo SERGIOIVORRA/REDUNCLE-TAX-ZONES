@@ -1,0 +1,4 @@
+{
+  "name": "Direcciones de zona fiscal",
+  "description": "Comprueba que facturación y envío coinciden cuando hay una zona sin IVA."
+}

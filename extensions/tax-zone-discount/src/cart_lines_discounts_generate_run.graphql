@@ -1,5 +1,10 @@
 query CartInput {
   cart {
+    billingAddress {
+      countryCode
+      provinceCode
+      zip
+    }
     lines {
       id
       quantity
@@ -26,6 +31,7 @@ query CartInput {
     deliveryGroups {
       deliveryAddress {
         countryCode
+        provinceCode
         zip
       }
     }

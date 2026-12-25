@@ -2,10 +2,16 @@ import { Form, useActionData, useLoaderData, useNavigation } from "react-router"
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import {
+  defaultSettings,
   ensureTaxZonesReady,
   saveSettings,
   settingsFromForm,
 } from "../tax-zones.server.js";
+import styles from "../styles/tax-zones-panel.module.css";
+
+function defaultSettingsSafe() {
+  return defaultSettings();
+}
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
@@ -16,13 +22,17 @@ export const loader = async ({ request }) => {
       shop: session.shop,
       settings: ready.settings,
       discountId: ready.discountId,
+      validationId: ready.validationId,
+      missingScopes: Boolean(ready.missingScopes),
       error: null,
     };
   } catch (error) {
     return {
       shop: session.shop,
-      settings: null,
+      settings: defaultSettingsSafe(),
       discountId: null,
+      validationId: null,
+      missingScopes: true,
       error: error instanceof Error ? error.message : "No se pudo cargar la configuración.",
     };
   }
@@ -35,7 +45,12 @@ export const action = async ({ request }) => {
   try {
     const settings = settingsFromForm(formData);
     const saved = await saveSettings(admin, settings);
-    return { ok: true, settings: saved.settings, error: null };
+    return {
+      ok: true,
+      settings: saved.settings,
+      missingScopes: Boolean(saved.missingScopes),
+      error: null,
+    };
   } catch (error) {
     return {
       ok: false,
@@ -56,28 +71,50 @@ export default function Index() {
 
   return (
     <s-page heading="Reduncle Tax Zones">
-      <s-section heading="Precio sin IVA por zona">
+      <div className={styles.hero}>
+        <div className={styles.heroBar}></div>
+        <div className={styles.heroBody}>
+          <p className={styles.kicker}>Checkout por territorio</p>
+          <h2 className={styles.title}>El cliente paga sin IVA en las zonas activas</h2>
+          <p className={styles.lead}>
+            Cuando hay dirección, el checkout baja el precio con el descuento
+            Precio sin IVA. Si aún no hay envío, se usa la facturación.
+          </p>
+          <div className={styles.pills}>
+            <span className={styles.pill}>Canarias</span>
+            <span className={styles.pill}>Ceuta</span>
+            <span className={styles.pill}>Melilla</span>
+          </div>
+        </div>
+      </div>
+
+      <s-section heading="Cómo se aplica">
         <s-paragraph>
-          Cuando el cliente pone la dirección de envío, la app detecta el código
-          postal. Si entra en una zona activa, el checkout baja el precio para
-          que no pague el IVA.
+          La zona se detecta por código postal y, si falta, por provincia.
+          IGIC e IPSI no los calcula esta app.
         </s-paragraph>
         <s-paragraph>
-          IGIC e IPSI no los calcula esta app. Si la tienda no usa Shopify Tax,
-          Shopify podría seguir mostrando IVA.
+          Si los precios no incluyen IVA, no se aplica descuento: Shopify ya
+          deja esas zonas sin el impuesto.
         </s-paragraph>
       </s-section>
 
+      {loaderData.missingScopes || actionData?.missingScopes ? (
+        <s-banner tone="warning" heading="Faltan permisos">
+          Acepta los permisos de descuentos y de validaciones para activar el
+          precio sin IVA. El panel sigue disponible mientras tanto.
+        </s-banner>
+      ) : null}
+
       {loaderData.error || actionData?.error ? (
-        <s-banner tone="critical" heading="No se pudo activar el descuento">
-          {actionData?.error || loaderData.error} Si acabas de actualizar la
-          app, acepta el permiso de descuentos.
+        <s-banner tone="critical" heading="No se pudo activar la zona fiscal">
+          {actionData?.error || loaderData.error}
         </s-banner>
       ) : null}
 
       {actionData?.ok ? (
         <s-banner tone="success" heading="Configuración guardada">
-          El ajuste de precio sin IVA queda activo en el checkout.
+          El precio sin IVA y el control de direcciones quedan activos en el checkout.
         </s-banner>
       ) : null}
 
@@ -105,6 +142,11 @@ export default function Index() {
                 label="Quitar también el IVA del envío"
                 name="adjustShipping"
                 checked={settings.adjustShipping}
+              ></s-checkbox>
+              <s-checkbox
+                label="Permitir facturación y envío distintos, sin aplicar el descuento"
+                name="allowDifferentAddresses"
+                checked={settings.allowDifferentAddresses === true}
               ></s-checkbox>
               <s-number-field
                 label="Tipo de IVA por defecto"
@@ -147,6 +189,11 @@ export default function Index() {
                 label="Códigos postales exactos"
                 name="customCodes"
                 placeholder="35001"
+              ></s-text-field>
+              <s-text-field
+                label="Códigos de provincia"
+                name="customProvinces"
+                placeholder="GC, TF"
               ></s-text-field>
             </s-stack>
           </s-section>

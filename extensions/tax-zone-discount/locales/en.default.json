@@ -1,4 +1,4 @@
 {
   "name": "Precio sin IVA",
-  "description": "Quita el IVA del precio cuando el envío va a una zona configurada."
+  "description": "Quita el IVA del precio cuando la dirección entra en una zona configurada."
 }

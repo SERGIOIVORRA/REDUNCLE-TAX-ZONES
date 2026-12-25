@@ -1,0 +1,54 @@
+.hero {
+  background: #12a150;
+  border-radius: 16px;
+  color: #ffffff;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.heroBar {
+  background: #ffd21f;
+  height: 8px;
+}
+
+.heroBody {
+  padding: 1.25rem 1.35rem 1.4rem;
+}
+
+.kicker {
+  color: #ffd21f;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.4rem;
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: 1.55rem;
+  line-height: 1.2;
+  margin: 0 0 0.55rem;
+}
+
+.lead {
+  font-size: 0.98rem;
+  line-height: 1.45;
+  margin: 0;
+  max-width: 42rem;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.pill {
+  background: #ffd21f;
+  border-radius: 999px;
+  color: #12351f;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.28rem 0.7rem;
+}

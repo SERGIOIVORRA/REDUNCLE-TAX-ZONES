@@ -3,13 +3,8 @@ import {
   ProductDiscountSelectionStrategy,
 } from "../generated/api";
 import {
-  discountMessage,
-  findMatchingZone,
-  isLineExcluded,
+  calculateProductDiscounts,
   parseConfiguration,
-  readDeliveryAddress,
-  readLineVatRate,
-  vatIncludedAmount,
 } from "./tax-zone.js";
 
 /**
@@ -32,41 +27,8 @@ export function cartLinesDiscountsGenerateRun(input) {
   const configuration = parseConfiguration(
     input.discount.metafield?.jsonValue,
   );
-  if (!configuration.pricesIncludeVat) {
-    return { operations: [] };
-  }
-
-  const zone = findMatchingZone(
-    configuration,
-    readDeliveryAddress(input.cart),
-  );
-  if (!zone) {
-    return { operations: [] };
-  }
-
-  const candidates = [];
-  for (const line of input.cart.lines) {
-    if (isLineExcluded(line)) continue;
-
-    const discountAmount = vatIncludedAmount(
-      line.cost.subtotalAmount.amount,
-      readLineVatRate(line, configuration.defaultVatRate),
-    );
-    if (discountAmount <= 0) continue;
-
-    candidates.push({
-      message: discountMessage(zone.name),
-      targets: [{ cartLine: { id: line.id } }],
-      value: {
-        fixedAmount: {
-          amount: discountAmount.toFixed(2),
-          appliesToEachItem: false,
-        },
-      },
-    });
-  }
-
-  if (!candidates.length) {
+  const discounts = calculateProductDiscounts(configuration, input.cart);
+  if (!discounts.length) {
     return { operations: [] };
   }
 
@@ -74,7 +36,16 @@ export function cartLinesDiscountsGenerateRun(input) {
     operations: [
       {
         productDiscountsAdd: {
-          candidates,
+          candidates: discounts.map((discount) => ({
+            message: discount.message,
+            targets: [{ cartLine: { id: discount.id } }],
+            value: {
+              fixedAmount: {
+                amount: discount.amount.toFixed(2),
+                appliesToEachItem: false,
+              },
+            },
+          })),
           selectionStrategy: ProductDiscountSelectionStrategy.All,
         },
       },
