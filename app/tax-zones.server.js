@@ -261,6 +261,22 @@ export function throwUserErrors(userErrors, action) {
   }
 }
 
+export function isMissingCheckoutResource(errors) {
+  const list = Array.isArray(errors) ? errors : [];
+  if (!list.length) return false;
+  return list.every((error) => {
+    const code = String(error?.code || "").toUpperCase();
+    const message = String(error?.message || "");
+    return (
+      code === "NOT_FOUND" ||
+      code === "FUNCTION_NOT_FOUND" ||
+      /extension not found|function not found|validation not found|discount not found|does not exist|not found/i.test(
+        message,
+      )
+    );
+  });
+}
+
 function metafieldValue(...fields) {
   for (const field of fields) {
     if (field?.value) return field.value;
@@ -493,8 +509,35 @@ async function findExistingDiscountId(admin, storedDiscountId) {
   return match?.id || match?.discount?.discountId || null;
 }
 
+async function readValidationById(admin, validationId) {
+  if (!validationId) return null;
+
+  const result = await graphql(
+    admin,
+    `#graphql
+      query ValidationNodeId($id: ID!) {
+        validation(id: $id) {
+          id
+          title
+          enabled
+        }
+      }
+    `,
+    { id: validationId },
+    { optional: true },
+  );
+
+  if (result.errors.length) {
+    if (isMissingCheckoutResource(result.errors)) return null;
+    throw new Error(result.errors.map((error) => error.message).join("; "));
+  }
+
+  return result.data?.validation?.id || null;
+}
+
 async function findExistingValidationId(admin, storedValidationId) {
-  if (storedValidationId) return storedValidationId;
+  const liveId = await readValidationById(admin, storedValidationId);
+  if (liveId) return liveId;
 
   const result = await graphql(
     admin,
@@ -734,7 +777,7 @@ async function ensureValidation(admin, existingValidationId, configuration, { ac
       value: JSON.stringify(configuration),
     },
   ];
-  const validationId = await findExistingValidationId(admin, existingValidationId);
+  let validationId = await findExistingValidationId(admin, existingValidationId);
 
   if (validationId) {
     const updated = await graphql(
@@ -743,7 +786,7 @@ async function ensureValidation(admin, existingValidationId, configuration, { ac
         mutation UpdateTaxZoneValidation($id: ID!, $validation: ValidationUpdateInput!) {
           validationUpdate(id: $id, validation: $validation) {
             validation { id }
-            userErrors { field message }
+            userErrors { field message code }
           }
         }
       `,
@@ -755,10 +798,25 @@ async function ensureValidation(admin, existingValidationId, configuration, { ac
           blockOnFailure: false,
         },
       },
+      { optional: true },
     );
-    throwUserErrors(updated.validationUpdate?.userErrors, "No se pudo actualizar la validación");
-    await setOwnerConfiguration(admin, validationId, configuration, "No se pudo guardar la configuración de la validación");
-    return validationId;
+    const updateErrors = [
+      ...(updated.errors || []),
+      ...(updated.data?.validationUpdate?.userErrors || []),
+    ];
+    if (updateErrors.length && isMissingCheckoutResource(updateErrors)) {
+      validationId = null;
+    } else if (updated.errors.length) {
+      throw new Error(updated.errors.map((error) => error.message).join("; "));
+    } else {
+      throwUserErrors(updated.data?.validationUpdate?.userErrors, "No se pudo actualizar la validación");
+      if (!updated.data?.validationUpdate?.validation?.id) {
+        validationId = null;
+      } else {
+        await setOwnerConfiguration(admin, validationId, configuration, "No se pudo guardar la configuración de la validación");
+        return validationId;
+      }
+    }
   }
 
   const created = await graphql(
@@ -832,13 +890,13 @@ async function setDiscountActive(admin, discountId, active) {
 
 async function setValidationActive(admin, validationId, active) {
   if (!validationId) return;
-  const data = await graphql(
+  const result = await graphql(
     admin,
     `#graphql
       mutation SetValidationEnabled($id: ID!, $validation: ValidationUpdateInput!) {
         validationUpdate(id: $id, validation: $validation) {
           validation { id enabled blockOnFailure }
-          userErrors { field message }
+          userErrors { field message code }
         }
       }
     `,
@@ -849,8 +907,23 @@ async function setValidationActive(admin, validationId, active) {
         blockOnFailure: false,
       },
     },
+    { optional: true },
   );
-  throwUserErrors(data.validationUpdate?.userErrors, active ? "No se pudo activar la validación" : "No se pudo desactivar la validación");
+  const errors = [
+    ...(result.errors || []),
+    ...(result.data?.validationUpdate?.userErrors || []),
+  ];
+  if (errors.length && isMissingCheckoutResource(errors)) {
+    console.warn("[tax-zones] validation already missing", { validationId, active });
+    return;
+  }
+  if (result.errors.length) {
+    throw new Error(result.errors.map((error) => error.message).join("; "));
+  }
+  throwUserErrors(
+    result.data?.validationUpdate?.userErrors,
+    active ? "No se pudo activar la validación" : "No se pudo desactivar la validación",
+  );
 }
 
 async function writeShopSettings(admin, current, settings, discountId, validationId) {
@@ -896,6 +969,32 @@ async function writeShopSettings(admin, current, settings, discountId, validatio
     { metafields },
   );
   throwUserErrors(saved.metafieldsSet?.userErrors, "No se pudieron guardar los ajustes");
+
+  const staleIds = [];
+  if (!discountId && current.discountId) {
+    staleIds.push({ ownerId: current.shopId, namespace: "$app", key: DISCOUNT_ID_KEY });
+  }
+  if (!validationId && current.validationId) {
+    staleIds.push({ ownerId: current.shopId, namespace: "$app", key: VALIDATION_ID_KEY });
+  }
+  if (staleIds.length) {
+    const deleted = await graphql(
+      admin,
+      `#graphql
+        mutation ClearCheckoutIds($metafields: [MetafieldIdentifierInput!]!) {
+          metafieldsDelete(metafields: $metafields) {
+            userErrors { field message }
+          }
+        }
+      `,
+      { metafields: staleIds },
+      { optional: true },
+    );
+    if (deleted.errors.length && !isMissingCheckoutResource(deleted.errors)) {
+      throw new Error(deleted.errors.map((error) => error.message).join("; "));
+    }
+    throwUserErrors(deleted.data?.metafieldsDelete?.userErrors, "No se pudieron limpiar los identificadores antiguos");
+  }
 }
 
 export async function verifySavedSettings(admin, expected, { discountId, validationId, requireFunctions = true, requireMetaobjects = true } = {}) {
@@ -959,9 +1058,11 @@ export async function saveSettings(admin, settings, { activate = true } = {}) {
   let validationId = current.validationId;
   if (canManageValidations && activate) {
     validationId = await ensureValidation(admin, current.validationId, configuration, { activate: true });
-  } else if (canManageValidations && current.validationId) {
-    validationId = current.validationId;
-    await setOwnerConfiguration(admin, validationId, configuration, "No se pudo guardar la configuración de la validación");
+  } else if (canManageValidations) {
+    validationId = await findExistingValidationId(admin, current.validationId);
+    if (validationId) {
+      await setOwnerConfiguration(admin, validationId, configuration, "No se pudo guardar la configuración de la validación");
+    }
   }
 
   await writeShopSettings(admin, current, settings, discountId, validationId);
@@ -997,6 +1098,14 @@ export async function deactivateTaxZoneFeatures(admin) {
   }
   if (canManageValidations && validationId) {
     await setValidationActive(admin, validationId, false);
+  } else if (canManageValidations && current.validationId && current.validationId !== validationId) {
+    console.warn("[tax-zones] stale validation id ignored", {
+      storedValidationId: current.validationId,
+    });
+  }
+
+  if (discountId !== current.discountId || validationId !== current.validationId) {
+    await writeShopSettings(admin, current, current.settings, discountId, validationId);
   }
 
   return {
@@ -1005,6 +1114,11 @@ export async function deactivateTaxZoneFeatures(admin) {
     validationId,
     missingScopes: missingRequiredScopes(current.grantedScopes),
   };
+}
+
+export async function clearStoredCheckoutIds(admin) {
+  const current = await loadSettings(admin);
+  await writeShopSettings(admin, current, current.settings, null, null);
 }
 
 export async function ensureTaxZonesReady(admin) {

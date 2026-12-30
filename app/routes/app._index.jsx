@@ -26,7 +26,7 @@ export const loader = async ({ request }) => {
       validationId: synced.ready.validationId,
       missingScopes: Boolean(synced.ready.missingScopes),
       locked: !synced.billing.paid,
-      error: null,
+      error: synced.featureError || null,
     };
   } catch (error) {
     return {

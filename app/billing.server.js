@@ -1,6 +1,7 @@
 import {
   deactivateTaxZoneFeatures,
   ensureTaxZonesReady,
+  loadSettings,
 } from "./tax-zones.server.js";
 import {
   APP_HANDLE,
@@ -214,6 +215,24 @@ export async function syncBillingAccess(admin) {
     return { billing, ready, activated: true };
   }
 
-  const ready = await deactivateTaxZoneFeatures(admin);
-  return { billing, ready, activated: false };
+  try {
+    const ready = await deactivateTaxZoneFeatures(admin);
+    return { billing, ready, activated: false };
+  } catch (error) {
+    console.error("[billing] unpaid checkout deactivation failed", {
+      message: error instanceof Error ? error.message : "unknown",
+    });
+    let ready = { settings: null, discountId: null, validationId: null, missingScopes: false };
+    try {
+      ready = await loadSettings(admin);
+    } catch {
+      ready = { settings: null, discountId: null, validationId: null, missingScopes: false };
+    }
+    return {
+      billing,
+      ready,
+      activated: false,
+      featureError: error instanceof Error ? error.message : "No se pudo desactivar el checkout.",
+    };
+  }
 }

@@ -230,3 +230,33 @@ test("without a plan the discount and validation stay deactivated", async () => 
   assert.equal(shop.state.validationEnabled, false);
   assert.equal(shop.state.updatedValidations.at(-1).blockOnFailure, false);
 });
+
+test("a stale validation id is treated as already deactivated", async () => {
+  const shop = createAdmin({
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+
+  const ready = await deactivateTaxZoneFeatures(shop.admin);
+  assert.equal(shop.state.discountActive, false);
+  assert.equal(ready.validationId, null);
+  assert.equal(shop.state.validationId, null);
+  assert.equal(
+    shop.calls.some((call) => call.query.includes("SetValidationEnabled")),
+    false,
+  );
+});
+
+test("saving with a stale validation id recreates the live validation", async () => {
+  const shop = createAdmin({
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+
+  const saved = await saveSettings(shop.admin, defaultSettings());
+  assert.equal(saved.validationId, "gid://shopify/Validation/77");
+  assert.equal(shop.state.createdValidations, 1);
+  assert.equal(shop.state.validationId, "gid://shopify/Validation/77");
+});

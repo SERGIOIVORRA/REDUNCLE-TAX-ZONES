@@ -112,6 +112,25 @@ test("reinstall without a subscription asks for the plan again", async () => {
   assert.equal(billing.subscription, null);
 });
 
+test("reinstall with a stale validation id still loads the unpaid plan", async () => {
+  const shop = createAdmin({
+    billingStatus: "NONE",
+    existingDiscount: "gid://shopify/DiscountAutomaticNode/11",
+    discountId: "gid://shopify/DiscountAutomaticNode/11",
+    validationId: "gid://shopify/Validation/22",
+  });
+  shop.state.subscriptionId = null;
+
+  const synced = await syncBillingAccess(shop.admin);
+  assert.equal(synced.billing.paid, false);
+  assert.equal(synced.billing.label, "sin plan");
+  assert.equal(synced.activated, false);
+  assert.equal(synced.featureError, undefined);
+
+  const created = await createMonthlySubscription(shop.admin, "reinstall.myshopify.com");
+  assert.equal(created.confirmationUrl, "https://admin.shopify.com/charges/confirm");
+});
+
 test("unpaid home keeps the settings panel and does not redirect to planes", async () => {
   const layout = fs.readFileSync(new URL("../app/routes/app.jsx", import.meta.url), "utf8");
   const home = fs.readFileSync(new URL("../app/routes/app._index.jsx", import.meta.url), "utf8");
@@ -120,6 +139,7 @@ test("unpaid home keeps the settings panel and does not redirect to planes", asy
   assert.equal(layout.includes("redirect(`/app/planes"), false);
   assert.equal(layout.includes("syncBillingAccess"), false);
   assert.equal(planes.includes("export const loader"), true);
+  assert.match(planes, /export const loader[\s\S]*loadBilling\(admin\)/);
   assert.match(planes, /export const loader[\s\S]*syncBillingAccess\(admin\)/);
   assert.equal(home.includes("settings && !locked"), false);
   assert.match(home, /\{settings \? \(/);

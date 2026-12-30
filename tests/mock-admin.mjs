@@ -158,6 +158,14 @@ export function createAdmin({
           return jsonResponse({ metafieldsSet: { userErrors: [] } });
         }
 
+        if (query.includes("ClearCheckoutIds")) {
+          for (const metafield of options.variables.metafields || []) {
+            if (metafield.key === "tax_zone_discount_id") state.discountId = null;
+            if (metafield.key === "tax_zone_validation_id") state.validationId = null;
+          }
+          return jsonResponse({ metafieldsDelete: { userErrors: [] } });
+        }
+
         if (query.includes("TaxZoneSettings")) {
           return jsonResponse({
             shop: {
@@ -218,6 +226,20 @@ export function createAdmin({
                 : [],
             },
           });
+        }
+
+        if (query.includes("ValidationNodeId")) {
+          const id = options.variables.id;
+          if (state.existingValidation === id) {
+            return jsonResponse({
+              validation: {
+                id,
+                title: "Direcciones de zona fiscal",
+                enabled: state.validationEnabled,
+              },
+            });
+          }
+          return jsonResponse({ validation: null });
         }
 
         if (query.includes("ExistingTaxZoneValidations")) {
@@ -329,6 +351,14 @@ export function createAdmin({
         }
 
         if (query.includes("UpdateTaxZoneValidation") || query.includes("SetValidationEnabled")) {
+          if (options.variables.id !== state.existingValidation) {
+            return jsonResponse({
+              validationUpdate: {
+                validation: null,
+                userErrors: [{ message: "Extension not found.", code: "NOT_FOUND" }],
+              },
+            });
+          }
           state.updatedValidations.push(options.variables.validation);
           if (typeof options.variables.validation.enable === "boolean") {
             state.validationEnabled = options.variables.validation.enable;

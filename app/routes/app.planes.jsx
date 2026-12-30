@@ -24,12 +24,21 @@ export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
 
   try {
-    const synced = await syncBillingAccess(admin);
-    return {
-      shop: session.shop,
-      billing: synced.billing,
-      error: null,
-    };
+    const billing = await loadBilling(admin);
+    try {
+      const synced = await syncBillingAccess(admin);
+      return {
+        shop: session.shop,
+        billing: synced.billing,
+        error: synced.featureError || null,
+      };
+    } catch (error) {
+      return {
+        shop: session.shop,
+        billing,
+        error: error instanceof Error ? error.message : "Shopify no respondió al consultar el plan.",
+      };
+    }
   } catch (error) {
     return {
       shop: session.shop,
