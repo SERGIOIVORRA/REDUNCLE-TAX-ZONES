@@ -1,13 +1,14 @@
 import { redirect, Form, useActionData, useLoaderData } from "react-router";
 import { login } from "../../shopify.server";
+import { appHomePath, shouldOpenEmbeddedAppHome } from "../../app-home.js";
 import { loginErrorMessage } from "./error.server";
 import styles from "./styles.module.css";
 
 export const loader = async ({ request }) => {
   const url = new URL(request.url);
 
-  if (url.searchParams.get("shop")) {
-    throw redirect(`/app?${url.searchParams.toString()}`);
+  if (shouldOpenEmbeddedAppHome(request)) {
+    throw redirect(appHomePath(url.searchParams.toString()));
   }
 
   return { showForm: Boolean(login) };
