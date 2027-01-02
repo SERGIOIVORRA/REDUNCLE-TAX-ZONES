@@ -33,6 +33,13 @@ export default function Privacidad() {
         envío y de la dirección de facturación del checkout.
       </p>
       <p>
+        Si el comerciante activa Precios en el tema, la tienda consulta
+        nuestro servidor para estimar el país y la provincia del visitante a
+        partir de su dirección IP. No se pide permiso de ubicación al
+        navegador. La IP se usa solo para esa consulta, no se guarda en la
+        base de datos y no se escribe en los registros.
+      </p>
+      <p>
         Esos datos de dirección se usan solo durante el cálculo del checkout.
         La aplicación no los guarda en su base de datos, no los escribe en
         metafields y no los incluye en los registros. Los registros de

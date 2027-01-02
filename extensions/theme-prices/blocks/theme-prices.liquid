@@ -1,0 +1,26 @@
+{% liquid
+  assign theme_settings = shop.metafields.app.theme_price_settings.value
+  assign checkout_settings = shop.metafields.app.tax_zone_settings.value
+%}
+
+<script type="application/json" id="reduncle-theme-prices-config">
+  {
+    "enabled": {{ theme_settings.enabled | default: false | json }},
+    "zoneHandles": {{ theme_settings.zoneHandles | default: empty | json }},
+    "pricesIncludeVat": {{ checkout_settings.pricesIncludeVat | default: true | json }},
+    "defaultVatRate": {{ checkout_settings.defaultVatRate | default: 21 | json }},
+    "zones": {{ checkout_settings.zones | default: empty | json }},
+    "proxy": {{ "/apps/reduncle-tax-zones" | json }},
+    "shop": {{ shop.permanent_domain | json }}
+  }
+</script>
+<script src="{{ 'theme-prices.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Precios en el tema",
+  "target": "body",
+  "javascript": "theme-prices.js",
+  "settings": []
+}
+{% endschema %}

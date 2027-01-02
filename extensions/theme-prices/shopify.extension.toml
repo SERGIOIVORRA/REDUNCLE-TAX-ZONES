@@ -1,0 +1,7 @@
+api_version = "2026-07"
+
+[[extensions]]
+name = "Precios en el tema"
+handle = "theme-prices"
+uid = "c4e8b1a7-3d92-4f06-9a51-7b2e6c8d0f14"
+type = "theme"

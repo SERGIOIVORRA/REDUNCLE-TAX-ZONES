@@ -18,7 +18,7 @@
     "graphql-codegen": "graphql-codegen",
     "vite": "vite",
     "typecheck": "react-router typegen && tsc --noEmit",
-    "test": "node --test --test-concurrency=1 tests/token-encryption.test.mjs tests/session-storage-encryption.test.mjs tests/token-refresh.test.mjs tests/webhook-hmac.test.mjs tests/shop-data.test.mjs tests/tax-zone.test.mjs tests/tax-zone-setup.test.mjs tests/billing.test.mjs tests/privacy-webhooks.test.mjs tests/public-pages.test.mjs"
+    "test": "node --test --test-concurrency=1 tests/token-encryption.test.mjs tests/session-storage-encryption.test.mjs tests/token-refresh.test.mjs tests/webhook-hmac.test.mjs tests/shop-data.test.mjs tests/tax-zone.test.mjs tests/tax-zone-setup.test.mjs tests/billing.test.mjs tests/privacy-webhooks.test.mjs tests/public-pages.test.mjs tests/theme-prices.test.mjs"
   },
   "type": "module",
   "engines": {
@@ -33,6 +33,7 @@
     "@shopify/app-bridge-react": "^4.2.4",
     "@shopify/shopify-app-react-router": "^4.0.7",
     "@shopify/shopify-app-session-storage-prisma": "^11.0.7",
+    "geoip-lite": "^2.0.3",
     "isbot": "^5.1.31",
     "prisma": "^6.16.3",
     "react": "^18.3.1",

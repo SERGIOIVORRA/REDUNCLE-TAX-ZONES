@@ -21,7 +21,9 @@ export default function TratamientoDatos() {
         cifrados y los ajustes de zonas fiscales. En el checkout, las
         Functions leen solo el país y la provincia de la dirección de envío
         y de la dirección de facturación. No leen código postal, calle,
-        ciudad, nombre, teléfono ni coordenadas.
+        ciudad, nombre, teléfono ni coordenadas. Si Precios en el tema está
+        activo, el servidor estima país y provincia a partir de la IP del
+        visitante, sin guardar esa IP.
       </p>
 
       <h2>Para qué</h2>
@@ -30,6 +32,8 @@ export default function TratamientoDatos() {
         guardar la configuración. El país y la provincia sirven solo para
         decidir si el checkout aplica el descuento Precio sin IVA y si la
         validación debe pedir la misma dirección en facturación y envío.
+        La IP, cuando se usa, sirve solo para mostrar precios sin IVA en la
+        tienda antes del checkout.
       </p>
 
       <h2>Conservación</h2>

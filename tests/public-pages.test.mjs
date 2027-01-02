@@ -19,6 +19,7 @@ test("public pages do not require Shopify login", () => {
 test("privacy page states address data is not stored or logged", () => {
   const source = fs.readFileSync(new URL("../app/routes/privacidad.jsx", import.meta.url), "utf8");
   assert.match(source, /solo el país y la provincia/);
+  assert.match(source, /dirección IP/);
   assert.match(source, /no los guarda/);
   assert.match(source, /no los incluye en los registros/);
   assert.match(source, /\/tratamiento-datos/);

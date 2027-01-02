@@ -1,0 +1,63 @@
+.hero {
+  background: #12a150;
+  border-radius: 16px;
+  color: #ffffff;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.heroBar {
+  background: #ffd21f;
+  height: 8px;
+}
+
+.heroBody {
+  padding: 1.25rem 1.35rem 1.4rem;
+}
+
+.kicker {
+  color: #ffd21f;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.4rem;
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: 1.55rem;
+  line-height: 1.2;
+  margin: 0 0 0.55rem;
+}
+
+.lead {
+  font-size: 0.98rem;
+  line-height: 1.45;
+  margin: 0;
+  max-width: 42rem;
+}
+
+.placeholder {
+  align-items: center;
+  aspect-ratio: 16 / 9;
+  background: #eef6f0;
+  border: 1px dashed #12a150;
+  border-radius: 16px;
+  color: #12351f;
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+  overflow: hidden;
+  padding: 1rem;
+  text-align: center;
+  width: 100%;
+}
+
+.steps {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.2rem;
+}
+
+.steps li {
+  margin: 0.35rem 0;
+}

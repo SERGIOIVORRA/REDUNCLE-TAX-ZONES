@@ -33,6 +33,18 @@ access.admin = "merchant_read_write"
 type = "json"
 name = "Ajustes de zonas fiscales"
 access.admin = "merchant_read"
+access.storefront = "public_read"
+
+[shop.metafields.app.theme_price_settings]
+type = "json"
+name = "Ajustes de precios en el tema"
+access.admin = "merchant_read"
+access.storefront = "public_read"
+
+[shop.metafields.app.theme_price_support]
+type = "json"
+name = "Solicitud de asistencia de precios en el tema"
+access.admin = "merchant_read"
 
 [product.metafields.app.vat_rate]
 type = "number_decimal"
@@ -100,6 +112,11 @@ redirect_urls = [
   "https://reduncle-tax-zones.onrender.com/api/auth",
   "https://reduncle-tax-zones.onrender.com/api/auth/callback"
 ]
+
+[app_proxy]
+url = "https://reduncle-tax-zones.onrender.com/proxy/theme-prices"
+subpath = "reduncle-tax-zones"
+prefix = "apps"
 
 [build]
 automatically_update_urls_on_dev = false

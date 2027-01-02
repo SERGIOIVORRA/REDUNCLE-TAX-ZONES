@@ -18,7 +18,9 @@ export default function Soporte() {
       <p>
         En el checkout, si los precios incluyen IVA, aplica el descuento
         Precio sin IVA cuando la dirección corresponde a una zona activa,
-        como Canarias, Ceuta, Melilla o una zona propia.
+        como Canarias, Ceuta, Melilla o una zona propia. Si el comerciante
+        activa Precios en el tema, la tienda puede mostrar esos precios
+        antes del checkout según la ubicación estimada por IP.
       </p>
 
       <h2>¿Calcula IGIC o IPSI?</h2>
