@@ -7,7 +7,7 @@ name = "REDUNCLE TAX ZONES"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,write_metaobjects,read_metaobjects,write_metaobject_definitions,write_discounts,read_discounts,write_validations,read_validations"
+scopes = "write_products,write_metaobjects,read_metaobjects,write_metaobject_definitions,write_discounts,read_discounts,write_validations,read_validations,write_app_proxy"
 
 [discount.metafields.app.function-configuration]
 type = "json"
@@ -117,6 +117,9 @@ redirect_urls = [
 url = "https://reduncle-tax-zones.onrender.com/proxy/theme-prices"
 subpath = "reduncle-tax-zones"
 prefix = "apps"
+
+[network_access]
+allowed_sources = []
 
 [build]
 automatically_update_urls_on_dev = false

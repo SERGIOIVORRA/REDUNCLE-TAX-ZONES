@@ -41,7 +41,7 @@ Hay que actualizar:
 
 Añadir un Theme App Extension y App Proxy suele requerir una nueva revisión de Shopify.
 
-No se han pedido scopes nuevos. El estado del App Embed no se muestra porque comprobar el tema publicado exigiría `read_themes`.
+Shopify exige `write_app_proxy` para el App Proxy. El estado del App Embed no se muestra porque comprobar el tema publicado exigiría `read_themes`.
 
 ## Despliegue
 
@@ -49,7 +49,8 @@ Cuando toque publicar:
 
 1. `shopify app deploy` para la extensión, metafields y App Proxy.
 2. Desplegar el backend en Render para `/proxy/theme-prices`.
-3. El comerciante debe activar el App Embed en su tema.
+3. Actualizar `SCOPES` en Render con `write_app_proxy` y pedir a la tienda que apruebe el permiso.
+4. El comerciante debe activar el App Embed en su tema.
 
 ## Límites
 

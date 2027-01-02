@@ -24,7 +24,7 @@ Obligatorias:
 | --- | --- |
 | `SHOPIFY_API_KEY` | Client ID de la app |
 | `SHOPIFY_API_SECRET` | Client secret de la app |
-| `SCOPES` | `write_products,write_metaobjects,read_metaobjects,write_metaobject_definitions,write_discounts,read_discounts,write_validations,read_validations` |
+| `SCOPES` | `write_products,write_metaobjects,read_metaobjects,write_metaobject_definitions,write_discounts,read_discounts,write_validations,read_validations,write_app_proxy` |
 | `SHOPIFY_APP_URL` | URL pública HTTPS del servicio Render |
 | `NODE_ENV` | `production` |
 | `PERSISTENT_DISK_PATH` | Ruta de montaje del disco |
