@@ -140,9 +140,11 @@ export default function PreciosTema() {
             Activar en mi tema
           </s-button>
         ) : null}
-        <div className={styles.placeholder}>
-          Aquí irá la captura de activación del interruptor en el editor de temas.
-        </div>
+        <img
+          className={styles.screenshot}
+          src="/precios-tema-embed.png"
+          alt="Interruptor Precios en el tema activado en Incrustaciones de apps"
+        />
       </s-section>
 
       {loaderData.error || actionData?.error ? (

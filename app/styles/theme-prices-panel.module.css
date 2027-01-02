@@ -37,19 +37,13 @@
   max-width: 42rem;
 }
 
-.placeholder {
-  align-items: center;
-  aspect-ratio: 16 / 9;
-  background: #eef6f0;
-  border: 1px dashed #12a150;
+.screenshot {
+  border: 1px solid #d7e6db;
   border-radius: 16px;
-  color: #12351f;
-  display: flex;
-  justify-content: center;
+  display: block;
+  height: auto;
   margin-top: 1rem;
-  overflow: hidden;
-  padding: 1rem;
-  text-align: center;
+  max-width: 28rem;
   width: 100%;
 }
 

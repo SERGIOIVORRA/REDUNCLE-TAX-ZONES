@@ -14,7 +14,7 @@ Está desactivada por defecto.
 2. En la app: **Precios en el tema** → activar, marcar territorios y guardar.
 3. En el editor de temas: App embeds → activar **Precios en el tema** → guardar.
 
-El botón **Activar en mi tema** abre el editor.
+El botón **Activar en mi tema** abre el editor. La captura de esa pantalla está en la página de la app.
 
 ## Geolocalización
 

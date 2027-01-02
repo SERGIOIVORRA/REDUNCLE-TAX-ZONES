@@ -103,6 +103,8 @@ test("theme app extension and proxy do not change checkout files", () => {
   assert.match(embed, /"target": "body"/);
   assert.match(proxy, /authenticate\.public\.appProxy/);
   assert.match(page, /Activar en mi tema/);
+  assert.match(page, /\/precios-tema-embed\.png/);
   assert.match(page, /Solicitar asistencia/);
+  assert.equal(fs.existsSync(new URL("../public/precios-tema-embed.png", import.meta.url)), true);
   assert.equal(page.includes("navigator.geolocation"), false);
 });
